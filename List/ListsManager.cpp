@@ -29,12 +29,12 @@ List &ListsManager::addList(const string &name, const string &password, bool n_f
             if (decrypt) {
               throw logic_error("Trying to decrypt unencrypted list");
             }
-            list->loadFromFile(listFile);
+            list->loadFromStream(listFile);
           } else {
             if (!decrypt || password.empty()) {
               throw logic_error("Trying to read encrypted list");
             }
-              list->decryptFromFile(listFile, password, keyStr);
+            list->decryptFromStream(listFile, password, keyStr);
           }
         }
         listFile.close();
@@ -119,7 +119,7 @@ void ListsManager::saveList(map<string, List*>::iterator it) {
   if (saving) {
     ofstream listFile(localDir / ("l_" + (*it).first));
     listFile.exceptions(ios::badbit);
-    (*it).second->saveToFile(listFile);
+    (*it).second->saveToStream(listFile);
   }
 }
 

@@ -54,14 +54,9 @@ string putToString(const string &str) {
 
 void Task::fromString(string &str) {
   lastStr = str;
-  unsigned i = 0;
-  time_t time1 = 0;
-  for (; i < 8; i++) {
-    time1 += (unsigned long long) (str[i] & 255) * (1ll << 8ll * i);
-  }
-  creationTime = chrono::system_clock::from_time_t(time1);
-  type = TaskType(str[8]);
-  str = str.substr(9);
+  creationTime = chrono::system_clock::from_time_t(fromBinaryString<time_t>(str));
+  type = TaskType(str[0]);
+  str = str.substr(1);
   switch (type) {
     case TaskType::None:
       break;
@@ -73,8 +68,7 @@ void Task::fromString(string &str) {
       break;
     case TaskType::Circled:
       start.setString(str);
-      period = *(reinterpret_cast<const int *>(str.data()));
-      str = str.substr(sizeof(period));
+      period = fromBinaryString<int>(str);
       break;
     case TaskType::DateSpecified:
       break;
@@ -82,7 +76,7 @@ void Task::fromString(string &str) {
   name = getFromString(str);
   comment = getFromString(str);
   tags.clear();
-  while(!str.empty()){
+  while (!str.empty()) {
     tags.insert(getFromString(str));
   }
 }
@@ -98,8 +92,8 @@ void Task::setList(List *list) {
   }
 }
 
-Task::Task(TaskType type, const string &name, const string &comment) : creationTime(chrono::system_clock::now()),
-                                                                       name(name), comment(comment), type(type) {
+Task::Task(TaskType type, string name, string comment) : creationTime(chrono::system_clock::now()),
+                                                         name(move(name)), comment(move(comment)), type(type) {
   updateLastStr();
 }
 
@@ -122,13 +116,8 @@ bool Task::operator==(const Task &second) const {
 }
 
 void Task::updateLastStr() {
-  string res;
-  res.resize(9);
-  time_t time1 = chrono::system_clock::to_time_t(creationTime);
-  for (unsigned i = 0; i < 8; i++) {
-    res[i] = char(time1 >> (8ll * i) & 255);
-  }
-  res[8] = char(type);
+  string res = toBinaryString(chrono::system_clock::to_time_t(creationTime));
+  res += char(type);
   switch (type) {
     case TaskType::None:
       break;
@@ -140,13 +129,13 @@ void Task::updateLastStr() {
       break;
     case TaskType::Circled:
       res += start.getString();
-      res += string(reinterpret_cast<const char *>(&period), sizeof(period));
+      res += toBinaryString(period);
       break;
     case TaskType::DateSpecified:
       break;
   }
   res += putToString(name) + putToString(comment);
-  for(const auto &tag:tags){
+  for (const auto &tag:tags) {
     res += putToString(tag);
   }
   if (lastStr != res) {
@@ -187,8 +176,8 @@ void Task::removeFromList() {
   }
 }
 
-Task::Task(const chrono::time_point<chrono::system_clock> &creationTime, TaskType type, const string &name,
-           const string &comment) : creationTime(creationTime), name(name), comment(comment), type(type) {
+Task::Task(const chrono::time_point<chrono::system_clock> &creationTime, TaskType type, string name, string comment)
+    : creationTime(creationTime), name(move(name)), comment(move(comment)), type(type) {
   updateLastStr();
 }
 
@@ -204,8 +193,8 @@ Task::TaskType Task::getType() const {
   return type;
 }
 
-void Task::setType(Task::TaskType type) {
-  this->type = type;
+void Task::setType(Task::TaskType newType) {
+  type = newType;
   updateLastStr();
 }
 
@@ -233,27 +222,27 @@ int Task::getPeriod() const {
   }
 }
 
-void Task::setStart(Task::Date start) {
+void Task::setStart(Task::Date newStart) {
   if (type == TaskType::Continuous || type == TaskType::Circled) {
-    this->start = start;
+    start = newStart;
     updateLastStr();
   } else {
     throw logic_error("start in " + stringType() + " is senseless");
   }
 }
 
-void Task::setEnd(Task::Date end) {
+void Task::setEnd(Task::Date newEnd) {
   if (type == TaskType::Continuous) {
-    this->end = end;
+    end = newEnd;
     updateLastStr();
   } else {
     throw logic_error("end in " + stringType() + " is senseless");
   }
 }
 
-void Task::setPeriod(int period) {
+void Task::setPeriod(int newPeriod) {
   if (type == TaskType::Circled) {
-    this->period = period;
+    period = newPeriod;
     updateLastStr();
   } else {
     throw logic_error("period in " + stringType() + " is senseless");
@@ -273,15 +262,16 @@ string Task::stringType() const {
     case TaskType::DateSpecified:
       return "DateSpecified";
   }
+  return "Impossible";
 }
 
-Task::Task(const string &name, const string &comment) : creationTime(chrono::system_clock::now()),
-                                                        name(name), comment(comment), type(TaskType::Common) {
+Task::Task(string name, string comment) : creationTime(chrono::system_clock::now()), name(move(name)),
+                                          comment(move(comment)), type(TaskType::Common) {
   updateLastStr();
 }
 
-Task::Task(const chrono::time_point<chrono::system_clock> &creationTime, const string &name, const string &comment)
-    : creationTime(creationTime), name(name), comment(comment), type(TaskType::Common) {
+Task::Task(const chrono::time_point<chrono::system_clock> &creationTime, string name, string comment) : creationTime(
+    creationTime), name(move(name)), comment(move(comment)), type(TaskType::Common) {
   updateLastStr();
 }
 

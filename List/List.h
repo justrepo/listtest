@@ -33,17 +33,17 @@ class List {
 
   set<string> values;
 public:
-  string setPassword(const string &publicPassword, const string &privatePassword);
+  string setPassword(const string &newPublicPassword, const string &newPrivatePassword);
 
-  string setPassword(const string &password);
+  string setPassword(const string &newPassword);
 
-  void decryptFromFile(ifstream &file, const string &password, const string &keyString);
+  void decryptFromStream(istream &file, const string &password, const string &keyString);
 
-  void loadFromFile(ifstream &file);
+  void loadFromStream(istream &file);
 
   void removePassword();
 
-  void saveToFile(ofstream &file);
+  void saveToStream(ostream &file);
 
   void add(const string &value = string());
 

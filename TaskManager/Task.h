@@ -7,28 +7,38 @@
 #include "../List/List.h"
 
 class Task {
+  template<typename T>
+  static string toBinaryString(const T &value) {
+    return string(reinterpret_cast<const char *>(&value), sizeof(T));
+  }
+
+  template<typename T>
+  static T fromBinaryString(string &str) {
+    T val = *(reinterpret_cast<const T *>(str.data()));
+    str = str.substr(sizeof(T));
+    return val;
+  }
+
 public:
+  enum class TaskType : unsigned {
+    None, Common, Continuous, Circled, DateSpecified
+  };
+
   struct Date {
-    int year, month, day;
+    int year = 0, month = 0, day = 0;
 
     bool operator==(const Date &second) const {
       return year == second.year && month == second.month && day == second.day;
     }
 
     void setString(string &str) {
-      const char *data = str.data();
-      year = *(reinterpret_cast<const int *>(data));
-      data += sizeof(year);
-      month = *(reinterpret_cast<const int *>(data));
-      data += sizeof(month);
-      day = *(reinterpret_cast<const int *>(data));
-      str = str.substr(sizeof(year) + sizeof(month) + sizeof(day));
+      year = fromBinaryString<int>(str);
+      month = fromBinaryString<int>(str);
+      day = fromBinaryString<int>(str);
     }
 
     string getString() const {
-      return string(reinterpret_cast<const char *>(&year), sizeof(year)) +
-             string(reinterpret_cast<const char *>(&month), sizeof(month)) +
-             string(reinterpret_cast<const char *>( &day), sizeof(day));
+      return toBinaryString(year) + toBinaryString(month) + toBinaryString(day);
     }
   };
 
@@ -39,10 +49,7 @@ private:
   set<string> tags;
   string name, comment;
   Date start, end;
-  int period;
-  enum class TaskType : unsigned {
-    None, Common, Continuous, Circled, DateSpecified
-  };
+  int period = 0;
   TaskType type = TaskType::None;
 
   void updateLastStr();
@@ -54,14 +61,14 @@ public:
 
   virtual ~Task() = default;
 
-  Task(const chrono::time_point<chrono::system_clock> &creationTime, TaskType type, const string &name,
-       const string &comment);
+  Task(const chrono::time_point<chrono::system_clock> &creationTime, TaskType type, string name,
+       string comment);
 
-  Task(const chrono::time_point<chrono::system_clock> &creationTime, const string &name, const string &comment);
+  Task(const chrono::time_point<chrono::system_clock> &creationTime, string name, string comment);
 
-  Task(TaskType type, const string &name, const string &comment);
+  Task(TaskType type, string name, string comment);
 
-  Task(const string &name, const string &comment);
+  Task(string name, string comment);
 
   Task(const Task &second);
 
@@ -83,7 +90,7 @@ public:
 
   TaskType getType() const;
 
-  void setType(TaskType type);
+  void setType(TaskType newType);
 
   string getName() const;
 
@@ -101,11 +108,11 @@ public:
 
   int getPeriod() const;
 
-  void setStart(Date start);
+  void setStart(Date newStart);
 
-  void setEnd(Date end);
+  void setEnd(Date newEnd);
 
-  void setPeriod(int period);
+  void setPeriod(int newPeriod);
 
   vector<string> getTags() const;
 

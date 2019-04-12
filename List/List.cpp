@@ -26,7 +26,7 @@ string fromBase64(const string &text) {
 }
 
 vector<Byte> hashSHA256(const string &text) {
-  vector<Byte> result(32);
+  vector<Byte> result(SHA256::DIGESTSIZE);
   static SHA256 hash;
   StringSource(text, true, new HashFilter(hash, new ArraySink(result.data(), result.size())));
   return result;
@@ -56,7 +56,7 @@ string decryptAES_GCM(GCM<AES>::Decryption oneDecryption, const string &text) {
   static const unsigned TAG_SIZE = GCM<AES>::Decryption().TagSize();
   string rawText = fromBase64(text), result;
   if (rawText.size() < TAG_SIZE) {
-    throw runtime_error("decrypting text doesn't contain MAC");
+    throw runtime_error("attempt to decrypt text doesn't contain MAC");
   }
   AuthenticatedDecryptionFilter filter(oneDecryption, new StringSink(result),
                                        AuthenticatedDecryptionFilter::MAC_AT_BEGIN);
@@ -67,8 +67,7 @@ string decryptAES_GCM(GCM<AES>::Decryption oneDecryption, const string &text) {
 
 string encryptECIES(const ECIES<ECP>::Encryptor &twoEncryptor, const string &text) {
   string result;
-  StringSource(text, true,
-               new PK_EncryptorFilter(randomPool, twoEncryptor, new StringSink(result)));
+  StringSource(text, true, new PK_EncryptorFilter(randomPool, twoEncryptor, new StringSink(result)));
   return toBase64(result);
 }
 
@@ -124,12 +123,13 @@ string generateRandomString(int maxSize) {
 
 TEST_CASE("ECB encryption test", "[encryption]") {
   string str;
-  vector<Byte> key(32);
+  vector<Byte> key(SHA256::DIGESTSIZE);
 
-  for (int i = 0; i < 10; i++) {
-    key = hashSHA256(generateRandomString(32));
-    for (int j = 0; j < 10; j++) {
-      str = generateRandomString(64);
+  constexpr int keys = 10, strings = 10, stringSize = 64;
+  for (int i = 0; i < keys; i++) {
+    key = hashSHA256(generateRandomString(AES::MAX_KEYLENGTH));
+    for (int j = 0; j < strings; j++) {
+      str = generateRandomString(stringSize);
       REQUIRE(str == decryptAES_ECB(key, encryptAES_ECB(key, str)));
     }
   }
@@ -140,10 +140,11 @@ TEST_CASE("GCM encryption test", "[encryption]") {
   GCM<AES>::Encryption oneEncryption;
   GCM<AES>::Decryption oneDecryption;
 
-  for (int i = 0; i < 10; i++) {
+  constexpr int keys = 10, strings = 10, stringSize = 64;
+  for (int i = 0; i < keys; i++) {
     setGCMKeyAndIV(generateAESKeyAndIV(), oneEncryption, oneDecryption);
-    for (int j = 0; j < 10; j++) {
-      str = generateRandomString(64);
+    for (int j = 0; j < strings; j++) {
+      str = generateRandomString(stringSize);
       REQUIRE(str == decryptAES_GCM(oneDecryption, encryptAES_GCM(oneEncryption, str)));
     }
   }
@@ -154,10 +155,11 @@ TEST_CASE("ECIES encryption test", "[encryption]") {
   ECIES<ECP>::Decryptor twoDecryptor;
   ECIES<ECP>::Encryptor twoEncryptor;
 
-  for (int i = 0; i < 10; i++) {
+  constexpr int keys = 10, strings = 10, stringSize = 64;
+  for (int i = 0; i < keys; i++) {
     generateECIESKey(twoEncryptor, twoDecryptor);
-    for (int j = 0; j < 10; j++) {
-      str = generateRandomString(64);
+    for (int j = 0; j < strings; j++) {
+      str = generateRandomString(stringSize);
       REQUIRE(str == decryptECIES(twoDecryptor, encryptECIES(twoEncryptor, str)));
     }
   }
@@ -165,16 +167,16 @@ TEST_CASE("ECIES encryption test", "[encryption]") {
 
 #endif
 
-void List::saveToFile(ofstream &file) { // TODO: make documentation
-  for (const auto &i:values) {
+void List::saveToStream(ostream &file) { // TODO: make documentation
+  for (const auto &value:values) {
     if (encrypted && !writeOnly) {
       if (two) {
-        file << encryptECIES(twoEncryptor, i) << endl;
+        file << encryptECIES(twoEncryptor, value) << endl;
       } else {
-        file << encryptAES_GCM(oneEncryption, i) << endl;
+        file << encryptAES_GCM(oneEncryption, value) << endl;
       }
     } else {
-      file << i << endl;
+      file << value << endl;
     }
   }
 }
@@ -189,7 +191,7 @@ void List::add(const string &value) {
 
 void List::replace(const string &before, const string &after) {
   if (writeOnly) {
-    throw logic_error("list is write only");
+    throw logic_error("the list is write only");
   } else {
     if (before != after) {
       remove(before);
@@ -200,11 +202,11 @@ void List::replace(const string &before, const string &after) {
 
 void List::remove(const string &name) {
   if (writeOnly) {
-    throw logic_error("list is write only");
+    throw logic_error("the list is write only");
   } else {
     auto it = values.find(name);
     if (it == values.end()) {
-      throw logic_error(name + " is not in list");
+      throw logic_error(name + " is not in the list");
     }
     values.erase(it);
   }
@@ -212,13 +214,13 @@ void List::remove(const string &name) {
 
 set<string> List::getValues() const {
   if (writeOnly) {
-    throw logic_error("list is write only");
+    throw logic_error("the list is write only");
   } else {
     return set<string>(values);
   }
 }
 
-string List::setPassword(const string &n_publicPassword, const string &n_privatePassword) {
+string List::setPassword(const string &newPublicPassword, const string &newPrivatePassword) {
   if (!encrypted || !two) {
     ECIES<ECP>::Decryptor twoDecryptor;
     generateECIESKey(twoEncryptor, twoDecryptor);
@@ -230,11 +232,11 @@ string List::setPassword(const string &n_publicPassword, const string &n_private
     twoDecryptor.GetKey().Save(sink1);
     two = encrypted = true;
   }
-  return encryptAES_ECB(hashSHA256(n_publicPassword), key1) + '\n' +
-         encryptAES_ECB(hashSHA256(n_privatePassword), key2);
+  return encryptAES_ECB(hashSHA256(newPublicPassword), key1) + '\n' +
+         encryptAES_ECB(hashSHA256(newPrivatePassword), key2);
 }
 
-string List::setPassword(const string &n_password) {
+string List::setPassword(const string &newPassword) {
   if (!encrypted || two) {
     GCM<AES>::Decryption oneDecryption;
     auto keyAndIV = generateAESKeyAndIV();
@@ -243,34 +245,34 @@ string List::setPassword(const string &n_password) {
     encrypted = true;
     key = toBase64(keyAndIV.first) + ' ' + toBase64(keyAndIV.second);
   }
-  return encryptAES_ECB(hashSHA256(n_password), key);
+  return encryptAES_ECB(hashSHA256(newPassword), key);
 }
 
-void List::decryptFromFile(ifstream &file, const string &password, const string &keyString) {
+void List::decryptFromStream(istream &file, const string &password, const string &keyString) {
   if (!keyString.empty()) {
     ECIES<ECP>::Decryptor twoDecryptor;
     GCM<AES>::Decryption oneDecryption;
-    vector<Byte> pass = hashSHA256(password);
+    auto pass = hashSHA256(password);
     auto it = keyString.find('\n');
     if (it == string::npos) {
-      string key;
+      string newKey;
       try {
-        key = decryptAES_ECB(pass, keyString);
+        newKey = decryptAES_ECB(pass, keyString);
       } catch (CryptoPP::Exception &e) {
         throw logic_error("wrong password or error in key file");
       }
-      auto space = key.find(' ');
+      auto space = newKey.find(' ');
       if (space != string::npos) {
-        setGCMKeyAndIV({fromBase64(key.substr(0, space)), fromBase64(key.substr(space + 1))}, oneEncryption,
+        setGCMKeyAndIV({fromBase64(newKey.substr(0, space)), fromBase64(newKey.substr(space + 1))}, oneEncryption,
                        oneDecryption);
-        this->key = key;
+        key = newKey;
       } else {
         throw logic_error("error in key file");
       }
     } else {
       try {
-        string realKey = decryptAES_ECB(pass, keyString.substr(0, it));
-        StringSource source1(realKey, true);
+        string newKey = decryptAES_ECB(pass, keyString.substr(0, it));
+        StringSource source1(newKey, true);
         twoEncryptor.AccessKey().Load(source1);
         key1.clear();
         key2.clear();
@@ -279,8 +281,8 @@ void List::decryptFromFile(ifstream &file, const string &password, const string 
         writeOnly = true;
       } catch (CryptoPP::Exception &e) {
         try {
-          string realKey = decryptAES_ECB(pass, keyString.substr(it + 1));
-          StringSource source1(realKey, true);
+          string newKey = decryptAES_ECB(pass, keyString.substr(it + 1));
+          StringSource source1(newKey, true);
           twoDecryptor.AccessKey().Load(source1);
           twoEncryptor.AccessMaterial().AssignFrom(twoDecryptor.GetMaterial());
           key1.clear();
@@ -291,7 +293,7 @@ void List::decryptFromFile(ifstream &file, const string &password, const string 
           StringSink sink1(key2);
           twoDecryptor.GetKey().Save(sink1);
         } catch (CryptoPP::Exception &e1) {
-          throw logic_error("wrong password or error in key file");
+          throw logic_error("wrong password or error in the key file");
         }
       }
       two = true;
@@ -299,24 +301,23 @@ void List::decryptFromFile(ifstream &file, const string &password, const string 
     encrypted = true;
     try {
       values.clear();
-      string a;
-      getline(file, a);
+      string line;
+      getline(file, line);
       while (!(file.fail() || file.eof())) {
         if (writeOnly) {
-          values.insert(a);
+          values.insert(line);
         } else {
           if (two) {
-            values.insert(decryptECIES(twoDecryptor, a));
+            values.insert(decryptECIES(twoDecryptor, line));
           } else {
-            values.insert(decryptAES_GCM(oneDecryption, a));
+            values.insert(decryptAES_GCM(oneDecryption, line));
           }
         }
-        getline(file, a);
+        getline(file, line);
       }
     } catch (CryptoPP::Exception &e) {
-      throw logic_error("wrong password or error in list or key file");
+      throw logic_error("wrong password or error in the list or error in the key file");
     }
-
   }
 }
 
@@ -328,12 +329,12 @@ void List::clear() {
   values.clear();
 }
 
-void List::loadFromFile(ifstream &file) {
-  string a;
-  getline(file, a);
+void List::loadFromStream(istream &file) {
+  string line;
+  getline(file, line);
   while (!(file.fail() || file.eof())) {
-    values.insert(a);
-    getline(file, a);
+    values.insert(line);
+    getline(file, line);
   }
 }
 
