@@ -9,8 +9,8 @@ string Listtest::getNameOfListType(Listtest::ListType type) {
   switch (type) {
     case Listtest::ListType::None:
       return "";
-    case Listtest::ListType::Bunch:
-      return "Bunch";
+    case Listtest::ListType::Common:
+      return "Common";
     case Listtest::ListType::Completed:
       return "Completed";
     case Listtest::ListType::Removed:
@@ -21,8 +21,8 @@ string Listtest::getNameOfListType(Listtest::ListType type) {
 }
 
 Listtest::ListType Listtest::getListTypeByName(const string &name) {
-  if (name == "Bunch") {
-    return Listtest::ListType::Bunch;
+  if (name == "Common") {
+    return Listtest::ListType::Common;
   } else if (name == "Completed") {
     return Listtest::ListType::Completed;
   } else if (name == "Removed") {
@@ -46,8 +46,6 @@ Listtest::Listtest(QWidget *parent) : QMainWindow(parent), ui(new Ui::listtest) 
   connect(ui->edit, &QPushButton::clicked, this, &Listtest::editPressed);
   connect(ui->remove, &QPushButton::clicked, this, &Listtest::removePressed);
   connect(ui->complete, &QPushButton::clicked, this, &Listtest::completePressed);
-  ui->lists->setCurrentRow(0);
-  ui->elements->setCurrentRow(0);
   ui->activation->hide();
   ui->activationLabel->hide();
   ui->start->hide();
@@ -56,6 +54,8 @@ Listtest::Listtest(QWidget *parent) : QMainWindow(parent), ui(new Ui::listtest) 
   ui->deadlineLabel->hide();
   ui->period->hide();
   ui->periodLabel->hide();
+  ui->lists->setCurrentRow(0);
+  ui->elements->setCurrentRow(0);
 }
 
 Listtest::~Listtest() {
@@ -63,10 +63,10 @@ Listtest::~Listtest() {
 }
 
 vector<Task *> Listtest::getTasks(Listtest::ListType type) {
-  vector < Task * > tasks;
+  vector<Task *> tasks;
   switch (type) {
-    case ListType::Bunch:
-      tasks = tasksManager->getBunch();
+    case ListType::Common:
+      tasks = tasksManager->getCommon();
       break;
     case ListType::Completed:
       tasks = tasksManager->getCompleted();
@@ -132,16 +132,27 @@ void Listtest::addPressed() {
     switchToShowView();
     if (taskViewMode == TaskViewType::Add) {
       taskViewMode = TaskViewType::Show;
-      string name;
-      /*const auto &start = ui->start->date(), &end = ui->deadLine->date();
-      auto task = new ContinuousTask(ui->name->text().toStdString(), ui->comment->text().toStdString(),
-                                     {start.year(), start.month(), start.day()},
-                                     {end.year(), end.month(), end.day()});
-      tasksManager->addTask(task);*/
-      editingTask = new Task(ui->name->text().toStdString(), ui->comment->text().toStdString());
+      int type = ui->type->currentIndex();
+      if (type == 0) {
+        editingTask = new Task(ui->name->text().toStdString(), ui->comment->text().toStdString());
+      } else if (type == 1) {
+        editingTask = new Task(Task::TaskType::Continuous, ui->name->text().toStdString(),
+                               ui->comment->text().toStdString());
+        const auto &start = ui->start->date(), &end = ui->deadLine->date();
+        editingTask->setStart({start.year(), start.month(), start.day()});
+        editingTask->setEnd({end.year(), end.month(), end.day()});
+      } else if (type == 2) {
+        /*editingTask = new Task(Task::TaskType::DateSpecified, ui->name->text().toStdString(),
+                               ui->comment->text().toStdString());*/
+      } else if (type == 3) {
+        const auto &start = ui->start->date();
+        editingTask = new Task(Task::TaskType::Circled, ui->name->text().toStdString(),
+                               ui->comment->text().toStdString());
+        editingTask->setStart({start.year(), start.month(), start.day()});
+        editingTask->setPeriod(ui->period->text().toInt());
+      }
       tasksManager->addTask(editingTask);
-      name = "Bunch";
-      auto item = ui->lists->findItems(QString::fromStdString(name), Qt::MatchExactly)[0];
+      auto item = ui->lists->findItems("Common", Qt::MatchExactly)[0];
       if (ui->lists->currentItem() == item) {
         listSelected(item);
       } else {
@@ -158,6 +169,22 @@ void Listtest::addPressed() {
       taskViewMode = TaskViewType::Show;
       editingTask->setName(ui->name->text().toStdString());
       editingTask->setComment(ui->comment->text().toStdString());
+      auto type = Task::TaskType(ui->type->currentIndex());
+      if (type != editingTask->getType()) {
+        editingTask->setType(type);
+      }
+      if (type == Task::TaskType::Continuous) {
+        const auto &start = ui->start->date(), &end = ui->deadLine->date();
+        editingTask->setStart({start.year(), start.month(), start.day()});
+        editingTask->setEnd({end.year(), end.month(), end.day()});
+      } else if (type == Task::TaskType::DateSpecified) {
+        /*editingTask = new Task(Task::TaskType::DateSpecified, ui->name->text().toStdString(),
+                               ui->comment->text().toStdString());*/
+      } else if (type == Task::TaskType::Circled) {
+        const auto &start = ui->start->date();
+        editingTask->setStart({start.year(), start.month(), start.day()});
+        editingTask->setPeriod(ui->period->value());
+      }
       listSelected(ui->lists->currentItem());
     }
     if (editingTaskIndex != -1) {
@@ -216,21 +243,24 @@ void Listtest::elementSelected(QListWidgetItem *item) {
       ui->comment->clear();
     } else {
       auto selected = displayedElements[ui->elements->currentRow()];
-      int type = selected->getTaskType();
-      ui->type->setCurrentIndex(type);
+      auto type = selected->getType();
+      if (type == Task::TaskType::None) {
+        ui->type->setCurrentIndex(0);
+      } else {
+        ui->type->setCurrentIndex(unsigned(type));
+      }
       ui->name->setText(QString::fromStdString(selected->getName()));
       ui->comment->setText(QString::fromStdString(selected->getComment()));
-      switch (type) {
-        case 2: {
-          auto task = dynamic_cast<ContinuousTask *>(selected);
-          auto start = task->getStart();
-          ui->start->setDate({start.year, start.month, start.day});
-          auto end = task->getEnd();
-          ui->deadLine->setDate({end.year, end.month, end.day});
-        }
-          break;
-        default:
-          break;
+      if (type == Task::TaskType::Continuous) {
+        auto start = selected->getStart(), end = selected->getEnd();
+        ui->start->setDate({start.year, start.month, start.day});
+        ui->deadLine->setDate({end.year, end.month, end.day});
+      } else if (type == Task::TaskType::DateSpecified) {
+
+      } else if (type == Task::TaskType::Circled) {
+        auto start = selected->getStart();
+        ui->start->setDate({start.year, start.month, start.day});
+        ui->period->setValue(selected->getPeriod());
       }
     }
   }

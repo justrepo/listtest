@@ -74,12 +74,12 @@
             </item>
             <item>
              <property name="text">
-              <string>Date Specified</string>
+                 <string>Continuous</string>
              </property>
             </item>
             <item>
              <property name="text">
-              <string>Continuous</string>
+                 <string>Date Specified</string>
              </property>
             </item>
             <item>
@@ -227,7 +227,7 @@
         <widget class="QListWidget" name="lists">
          <item>
           <property name="text">
-           <string>Bunch</string>
+              <string>Common</string>
           </property>
          </item>
          <item>

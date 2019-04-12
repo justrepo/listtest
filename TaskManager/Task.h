@@ -21,7 +21,7 @@ class Task {
 
 public:
   enum class TaskType : unsigned {
-    None, Common, Continuous, Circled, DateSpecified
+    None, Common, Continuous, DateSpecified, Circled
   };
 
   struct Date {
@@ -92,25 +92,25 @@ public:
 
   void setType(TaskType newType);
 
-  string getName() const;
-
-  string getComment() const;
-
   chrono::time_point<chrono::system_clock> getCreationTime() const;
 
+  string getName() const;
+
   void setName(const string &name);
+
+  string getComment() const;
 
   void setComment(const string &comment);
 
   Date getStart() const;
 
-  Date getEnd() const;
-
-  int getPeriod() const;
-
   void setStart(Date newStart);
 
+  Date getEnd() const;
+
   void setEnd(Date newEnd);
+
+  int getPeriod() const;
 
   void setPeriod(int newPeriod);
 

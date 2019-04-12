@@ -14,7 +14,7 @@ namespace Ui {
 class Listtest : public QMainWindow {
 Q_OBJECT
   enum class ListType : unsigned {
-    None, Bunch, Completed, Removed
+    None, Common, Completed, Removed
   };
   ListType listType = ListType::None;
   enum class TaskViewType : unsigned {
@@ -28,9 +28,9 @@ Q_OBJECT
   int editingTaskIndex = -1;
   Ui::listtest *ui;
 
-  string getNameOfListType(ListType type);
+  static string getNameOfListType(ListType type);
 
-  ListType getListTypeByName(const string &name);
+  static ListType getListTypeByName(const string &name);
 
   vector<Task *> getTasks(ListType type);
 

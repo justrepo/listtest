@@ -12,11 +12,11 @@ using namespace std;
 
 class TasksManager {
   enum ListType : unsigned {
-    Removed = 0, Completed, Bunch, DateSpecified, Circled, TimeSpecified
+    Removed = 0, Completed, Common, Size
   };
-  array<List *, 6> lists;
+  array<List *, ListType::Size> lists;
   set<pair<Task *, ListType>, function<bool(pair<Task *, ListType>, pair<Task *, ListType>)>> tasks;
-  vector<Task *> typedTasks[6];
+  vector<Task *> typedTasks[ListType::Size];
 
   void addTaskToList(Task *task, ListType type);
 
@@ -27,29 +27,17 @@ public:
 
   ~TasksManager();
 
+  vector<Task *> getCommon();
+
   vector<Task *> getCompleted();
 
   vector<Task *> getRemoved();
-
-  vector<Task *> getBunch();
-
-  /*vector<ContinuousTask *> getDateSpecified();
-
-  vector<CircledTask *> getCircled();
-
-  vector<TimeTask *> getTimeSpecified();*/
 
   void addTask(Task *newTask);
 
   void completeTask(Task *task);
 
   void removeTask(Task *task);
-
-  /*void addContinuousTask(ContinuousTask *newTask);
-
-  void addCircledTask(CircledTask *newTask);
-
-  void addTimeSpecifiedTask(TimeTask *newTask);*/
 
 };
 
