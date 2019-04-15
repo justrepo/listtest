@@ -69,6 +69,7 @@ void Task::updateLastStr() {
       res += toBinaryString(period);
       break;
     case TaskType::DateSpecified:
+      res += toBinaryString(chrono::system_clock::to_time_t(startTime));
       break;
   }
   res += putToString(name) + putToString(comment);
@@ -103,28 +104,28 @@ Task::Task() {
   updateLastStr();
 }
 
-Task::Task(const chrono::time_point<chrono::system_clock> &creationTime, TaskType type, string name, string comment)
-    : creationTime(creationTime), name(move(name)), comment(move(comment)), type(type) {
+Task::Task(const timePoint &creationTime, TaskType type, string name, string comment) :
+    creationTime(creationTime), name(move(name)), comment(move(comment)), type(type) {
   updateLastStr();
 }
 
-Task::Task(const chrono::time_point<chrono::system_clock> &creationTime, string name, string comment) : creationTime(
-    creationTime), name(move(name)), comment(move(comment)), type(TaskType::Common) {
+Task::Task(const timePoint &creationTime, string name, string comment) :
+    creationTime(creationTime), name(move(name)), comment(move(comment)), type(TaskType::Common) {
   updateLastStr();
 }
 
-Task::Task(TaskType type, string name, string comment) : creationTime(chrono::system_clock::now()),
-                                                         name(move(name)), comment(move(comment)), type(type) {
+Task::Task(TaskType type, string name, string comment) :
+    creationTime(chrono::system_clock::now()), name(move(name)), comment(move(comment)), type(type) {
   updateLastStr();
 }
 
-Task::Task(string name, string comment) : creationTime(chrono::system_clock::now()), name(move(name)),
-                                          comment(move(comment)), type(TaskType::Common) {
+Task::Task(string name, string comment) :
+    creationTime(chrono::system_clock::now()), name(move(name)), comment(move(comment)), type(TaskType::Common) {
   updateLastStr();
 }
 
-Task::Task(const Task &second) : creationTime(second.creationTime), name(second.name), comment(second.comment),
-                                 type(second.type) {
+Task::Task(const Task &second) :
+    creationTime(second.creationTime), name(second.name), comment(second.comment), type(second.type) {
   updateLastStr();
 }
 
@@ -147,6 +148,7 @@ void Task::fromString(string &str) {
       period = fromBinaryString<int>(str);
       break;
     case TaskType::DateSpecified:
+      startTime = chrono::system_clock::from_time_t(fromBinaryString<time_t>(str));
       break;
   }
   name = getFromString(str);
@@ -201,7 +203,7 @@ void Task::setType(Task::TaskType newType) {
   updateLastStr();
 }
 
-chrono::time_point<chrono::system_clock> Task::getCreationTime() const {
+Task::timePoint Task::getCreationTime() const {
   return creationTime;
 }
 
@@ -254,6 +256,23 @@ void Task::setEnd(Task::Date newEnd) {
     updateLastStr();
   } else {
     throw logic_error("end in " + stringType() + " is senseless");
+  }
+}
+
+Task::timePoint Task::getStartTime() const {
+  if (type == TaskType::DateSpecified) {
+    return startTime;
+  } else {
+    throw logic_error("start time in " + stringType() + " is senseless");
+  }
+}
+
+void Task::setStartTime(const Task::timePoint &newStartTime) {
+  if (type == TaskType::DateSpecified) {
+    startTime = newStartTime;
+    updateLastStr();
+  } else {
+    throw logic_error("start time in " + stringType() + " is senseless");
   }
 }
 

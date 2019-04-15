@@ -227,7 +227,7 @@
         <widget class="QListWidget" name="lists">
          <item>
           <property name="text">
-              <string>Common</string>
+              <string>Incomplete</string>
           </property>
          </item>
          <item>

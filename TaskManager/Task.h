@@ -45,7 +45,8 @@ public:
 private:
   List *myList = nullptr;
   string lastStr;
-  chrono::time_point<chrono::system_clock> creationTime, startTime;
+  using timePoint=chrono::time_point<chrono::system_clock>;
+  timePoint creationTime, startTime;
   set<string> tags;
   string name, comment;
   Date start, end;
@@ -61,10 +62,9 @@ public:
 
   virtual ~Task() = default;
 
-  Task(const chrono::time_point<chrono::system_clock> &creationTime, TaskType type, string name,
-       string comment);
+  Task(const timePoint &creationTime, TaskType type, string name, string comment);
 
-  Task(const chrono::time_point<chrono::system_clock> &creationTime, string name, string comment);
+  Task(const timePoint &creationTime, string name, string comment);
 
   Task(TaskType type, string name, string comment);
 
@@ -92,7 +92,7 @@ public:
 
   void setType(TaskType newType);
 
-  chrono::time_point<chrono::system_clock> getCreationTime() const;
+  timePoint getCreationTime() const;
 
   string getName() const;
 
@@ -109,6 +109,10 @@ public:
   Date getEnd() const;
 
   void setEnd(Date newEnd);
+
+  timePoint getStartTime() const;
+
+  void setStartTime(const timePoint &newStartTime);
 
   int getPeriod() const;
 

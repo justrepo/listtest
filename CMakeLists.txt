@@ -9,7 +9,7 @@ endif ()
 list(APPEND CMAKE_CXX_FLAGS_LIST -Wall -Wno-unknown-pragmas)
 list(JOIN CMAKE_CXX_FLAGS_LIST " " CMAKE_CXX_FLAGS)
 
-set(TESTS ON)
+set(TESTS OFF)
 if (TESTS)
     add_compile_definitions(ENABLE_TEST)
     list(APPEND SOURCE_FILES Tests/ListTests.cpp Tests/CatchMain.cpp Tests/TaskTests.cpp Tests/MegaSyncTests.cpp Tests/TasksManagerTests.cpp)
