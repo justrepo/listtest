@@ -14,7 +14,7 @@ namespace Ui {
 class Listtest : public QMainWindow {
 Q_OBJECT
   enum class ListType : unsigned {
-    None, Common, Completed, Removed
+    None, Incomplete, Completed, Removed
   };
   ListType listType = ListType::None;
   enum class TaskViewType : unsigned {

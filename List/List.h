@@ -37,13 +37,13 @@ public:
 
   string setPassword(const string &newPassword);
 
-  void decryptFromStream(istream &file, const string &password, const string &keyString);
-
-  void loadFromStream(istream &file);
-
   void removePassword();
 
+  void decryptFromStream(istream &file, const string &password, const string &keyString);
+
   void saveToStream(ostream &file);
+
+  void loadFromStream(istream &file);
 
   void add(const string &value = string());
 
@@ -51,9 +51,9 @@ public:
 
   void remove(const string &name);
 
-  void clear();
-
   set<string> getValues() const;
+
+  void clear();
 };
 
 #endif //LISTTEST_LIST_H

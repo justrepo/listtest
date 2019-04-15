@@ -29,7 +29,7 @@ TEST_CASE("test all strings", "[.task][long]") {
   for (unsigned i = 0; i < letters; i++) {
     for (unsigned i2 = 0; i2 < ::pow(3, i); i2++) {
       for (unsigned i1 = 0; i1 < letters; i1++) {
-        for (unsigned i3 = 0; i3 < ::pow(3, i1); i3++) {
+        for (unsigned i3 = 0; i3 < ::pow(3, i1); i3++) { // TODO: replace with method from std
           string resString, name = getStr(i2, i), comment = getStr(i3, i1);
           {
             Task t(name, comment);

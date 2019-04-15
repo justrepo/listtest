@@ -10,12 +10,12 @@ TEST_CASE("operation at task", "[tasksManager]") {
   {
     ListsManager manager;
     TasksManager t(manager);
-    REQUIRE(t.getCommon().empty());
+    REQUIRE(t.getIncomplete().empty());
     auto newTask = new Task(task);
     t.addTask(newTask);
 
     auto comp = t.getCompleted();
-    auto tasks = t.getCommon();
+    auto tasks = t.getIncomplete();
     auto removed = t.getRemoved();
     REQUIRE(comp.empty());
     REQUIRE(removed.empty());
@@ -24,7 +24,7 @@ TEST_CASE("operation at task", "[tasksManager]") {
 
     t.completeTask(newTask);
 
-    tasks = t.getCommon();
+    tasks = t.getIncomplete();
     comp = t.getCompleted();
     removed = t.getRemoved();
     REQUIRE(tasks.empty());
@@ -34,7 +34,7 @@ TEST_CASE("operation at task", "[tasksManager]") {
 
     t.removeTask(newTask);
 
-    tasks = t.getCommon();
+    tasks = t.getIncomplete();
     comp = t.getCompleted();
     removed = t.getRemoved();
     REQUIRE(tasks.empty());
@@ -49,12 +49,12 @@ TEST_CASE("operation at two tasks", "[tasksManager]") {
   {
     ListsManager manager;
     TasksManager t(manager);
-    REQUIRE(t.getCommon().empty());
+    REQUIRE(t.getIncomplete().empty());
     auto newTask = new Task(task), newTask1 = new Task(task1);
     t.addTask(newTask);
 
     auto comp = t.getCompleted();
-    auto tasks = t.getCommon();
+    auto tasks = t.getIncomplete();
     auto removed = t.getRemoved();
     REQUIRE(comp.empty());
     REQUIRE(removed.empty());
@@ -64,7 +64,7 @@ TEST_CASE("operation at two tasks", "[tasksManager]") {
     REQUIRE_THROWS_WITH(t.addTask(newTask), Catch::Contains("already"));
     t.addTask(newTask1);
 
-    tasks = t.getCommon();
+    tasks = t.getIncomplete();
     comp = t.getCompleted();
     removed = t.getRemoved();
     REQUIRE(comp.empty());
@@ -75,7 +75,7 @@ TEST_CASE("operation at two tasks", "[tasksManager]") {
 
     t.completeTask(newTask);
 
-    tasks = t.getCommon();
+    tasks = t.getIncomplete();
     comp = t.getCompleted();
     removed = t.getRemoved();
     REQUIRE(removed.empty());
@@ -86,7 +86,7 @@ TEST_CASE("operation at two tasks", "[tasksManager]") {
 
     t.removeTask(newTask1);
 
-    tasks = t.getCommon();
+    tasks = t.getIncomplete();
     comp = t.getCompleted();
     removed = t.getRemoved();
     REQUIRE(tasks.empty());
@@ -106,7 +106,7 @@ TEST_CASE("auto saving task", "[tasksManager]") {
     TasksManager t(manager);
     REQUIRE(t.getCompleted().empty());
     REQUIRE(t.getRemoved().empty());
-    REQUIRE(t.getCommon().empty());
+    REQUIRE(t.getIncomplete().empty());
     t.addTask(new Task(task));
   }
   {
@@ -116,7 +116,7 @@ TEST_CASE("auto saving task", "[tasksManager]") {
     TasksManager t(manager);
     REQUIRE(t.getCompleted().empty());
     REQUIRE(t.getRemoved().empty());
-    auto tasks = t.getCommon();
+    auto tasks = t.getIncomplete();
     REQUIRE_FALSE(tasks.empty());
     REQUIRE(*(tasks[0]) == task);
   }
@@ -131,7 +131,7 @@ TEST_CASE("auto saving two tasks", "[tasksManager]") {
     TasksManager t(manager);
     REQUIRE(t.getCompleted().empty());
     REQUIRE(t.getRemoved().empty());
-    REQUIRE(t.getCommon().empty());
+    REQUIRE(t.getIncomplete().empty());
     t.addTask(new Task(task));
   }
   {
@@ -141,7 +141,7 @@ TEST_CASE("auto saving two tasks", "[tasksManager]") {
     TasksManager t(manager);
     REQUIRE(t.getCompleted().empty());
     REQUIRE(t.getRemoved().empty());
-    auto tasks = t.getCommon();
+    auto tasks = t.getIncomplete();
     REQUIRE(tasks.size() == 1);
     REQUIRE(*(tasks[0]) == task);
     t.addTask(new Task(task1));
@@ -153,7 +153,7 @@ TEST_CASE("auto saving two tasks", "[tasksManager]") {
     TasksManager t(manager);
     REQUIRE(t.getCompleted().empty());
     REQUIRE(t.getRemoved().empty());
-    auto tasks = t.getCommon();
+    auto tasks = t.getIncomplete();
     REQUIRE(tasks.size() == 2);
     REQUIRE(find_if(tasks.begin(), tasks.end(), [task](Task *elem) { return *elem == task; }) != tasks.end());
     auto taskPos1 = find_if(tasks.begin(), tasks.end(), [task1](Task *elem) { return *elem == task1; });
@@ -170,7 +170,7 @@ TEST_CASE("auto saving two tasks", "[tasksManager]") {
     REQUIRE(removed.size() == 1);
     REQUIRE(*(removed[0]) == task1);
     REQUIRE(t.getCompleted().empty());
-    auto tasks = t.getCommon();
+    auto tasks = t.getIncomplete();
     REQUIRE(tasks.size() == 1);
     REQUIRE(*(tasks[0]) == task);
   }

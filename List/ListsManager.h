@@ -7,7 +7,7 @@
 #include "List.h"
 class MEGADirectory;
 class ListsManager {
-  map<string, List*> lists;
+  map<string, List *> lists; // TODO: replace with smart pointers
   bool saving = false, autosave = true, forceOpen = false;
   filesystem::path localDir;
 

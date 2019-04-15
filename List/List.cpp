@@ -167,59 +167,6 @@ TEST_CASE("ECIES encryption test", "[encryption]") {
 
 #endif
 
-void List::saveToStream(ostream &file) { // TODO: make documentation
-  for (const auto &value:values) {
-    if (encrypted && !writeOnly) {
-      if (two) {
-        file << encryptECIES(twoEncryptor, value) << endl;
-      } else {
-        file << encryptAES_GCM(oneEncryption, value) << endl;
-      }
-    } else {
-      file << value << endl;
-    }
-  }
-}
-
-void List::add(const string &value) {
-  if (writeOnly) {
-    values.insert(encryptECIES(twoEncryptor, value));
-  } else {
-    values.insert(value);
-  }
-}
-
-void List::replace(const string &before, const string &after) {
-  if (writeOnly) {
-    throw logic_error("the list is write only");
-  } else {
-    if (before != after) {
-      remove(before);
-      add(after);
-    }
-  }
-}
-
-void List::remove(const string &name) {
-  if (writeOnly) {
-    throw logic_error("the list is write only");
-  } else {
-    auto it = values.find(name);
-    if (it == values.end()) {
-      throw logic_error(name + " is not in the list");
-    }
-    values.erase(it);
-  }
-}
-
-set<string> List::getValues() const {
-  if (writeOnly) {
-    throw logic_error("the list is write only");
-  } else {
-    return set<string>(values);
-  }
-}
-
 string List::setPassword(const string &newPublicPassword, const string &newPrivatePassword) {
   if (!encrypted || !two) {
     ECIES<ECP>::Decryptor twoDecryptor;
@@ -246,6 +193,10 @@ string List::setPassword(const string &newPassword) {
     key = toBase64(keyAndIV.first) + ' ' + toBase64(keyAndIV.second);
   }
   return encryptAES_ECB(hashSHA256(newPassword), key);
+}
+
+void List::removePassword() {
+  encrypted = false;
 }
 
 void List::decryptFromStream(istream &file, const string &password, const string &keyString) {
@@ -321,12 +272,18 @@ void List::decryptFromStream(istream &file, const string &password, const string
   }
 }
 
-void List::removePassword() {
-  encrypted = false;
-}
-
-void List::clear() {
-  values.clear();
+void List::saveToStream(ostream &file) { // TODO: make documentation
+  for (const auto &value:values) {
+    if (encrypted && !writeOnly) {
+      if (two) {
+        file << encryptECIES(twoEncryptor, value) << endl;
+      } else {
+        file << encryptAES_GCM(oneEncryption, value) << endl;
+      }
+    } else {
+      file << value << endl;
+    }
+  }
 }
 
 void List::loadFromStream(istream &file) {
@@ -336,6 +293,49 @@ void List::loadFromStream(istream &file) {
     values.insert(line);
     getline(file, line);
   }
+}
+
+void List::add(const string &value) {
+  if (writeOnly) {
+    values.insert(encryptECIES(twoEncryptor, value));
+  } else {
+    values.insert(value);
+  }
+}
+
+void List::replace(const string &before, const string &after) {
+  if (writeOnly) {
+    throw logic_error("the list is write only");
+  } else {
+    if (before != after) {
+      remove(before);
+      add(after);
+    }
+  }
+}
+
+void List::remove(const string &name) {
+  if (writeOnly) {
+    throw logic_error("the list is write only");
+  } else {
+    auto it = values.find(name);
+    if (it == values.end()) {
+      throw logic_error(name + " is not in the list");
+    }
+    values.erase(it);
+  }
+}
+
+set<string> List::getValues() const {
+  if (writeOnly) {
+    throw logic_error("the list is write only");
+  } else {
+    return set<string>(values);
+  }
+}
+
+void List::clear() {
+  values.clear();
 }
 
 #pragma clang diagnostic pop

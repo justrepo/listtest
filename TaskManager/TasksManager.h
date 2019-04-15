@@ -12,7 +12,7 @@ using namespace std;
 
 class TasksManager {
   enum ListType : unsigned {
-    Removed = 0, Completed, Common, Size
+    Removed = 0, Completed, Incomplete, Size
   };
   array<List *, ListType::Size> lists;
   set<pair<Task *, ListType>, function<bool(pair<Task *, ListType>, pair<Task *, ListType>)>> tasks;
@@ -27,7 +27,7 @@ public:
 
   ~TasksManager();
 
-  vector<Task *> getCommon();
+  vector<Task *> getIncomplete();
 
   vector<Task *> getCompleted();
 

@@ -14,7 +14,7 @@ void TasksManager::addTaskToList(Task *task, TasksManager::ListType type) {
 }
 
 void TasksManager::removeTaskFromList(Task *task) {
-  auto itInTasks = tasks.find({task, Common});
+  auto itInTasks = tasks.find({task, Incomplete});
   if (itInTasks != tasks.end()) {
     auto &list = typedTasks[(*itInTasks).second];
     tasks.erase(itInTasks);
@@ -34,7 +34,7 @@ TasksManager::TasksManager(ListsManager &manager) {
       });
   lists[0] = &manager.addList("removed");
   lists[1] = &manager.addList("completed");
-  lists[2] = &manager.addList("common");
+  lists[2] = &manager.addList("incomplete");
   for (size_t i = 0; i < lists.size(); i++) {
     auto list = lists[i]->getValues();
     for (const auto &str:list) {
@@ -53,8 +53,8 @@ TasksManager::~TasksManager() {
   }
 }
 
-vector<Task *> TasksManager::getCommon() {
-  return vector<Task *>(typedTasks[Common].begin(), typedTasks[Common].end());
+vector<Task *> TasksManager::getIncomplete() {
+  return vector<Task *>(typedTasks[Incomplete].begin(), typedTasks[Incomplete].end());
 }
 
 vector<Task *> TasksManager::getCompleted() {
@@ -66,7 +66,7 @@ vector<Task *> TasksManager::getRemoved() {
 }
 
 void TasksManager::addTask(Task *newTask) {
-  addTaskToList(newTask, Common);
+  addTaskToList(newTask, Incomplete);
 }
 
 void TasksManager::completeTask(Task *task) {

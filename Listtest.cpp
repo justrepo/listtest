@@ -9,8 +9,8 @@ string Listtest::getNameOfListType(Listtest::ListType type) {
   switch (type) {
     case Listtest::ListType::None:
       return "";
-    case Listtest::ListType::Common:
-      return "Common";
+    case Listtest::ListType::Incomplete:
+      return "Incomplete";
     case Listtest::ListType::Completed:
       return "Completed";
     case Listtest::ListType::Removed:
@@ -21,8 +21,8 @@ string Listtest::getNameOfListType(Listtest::ListType type) {
 }
 
 Listtest::ListType Listtest::getListTypeByName(const string &name) {
-  if (name == "Common") {
-    return Listtest::ListType::Common;
+  if (name == "Incomplete") {
+    return Listtest::ListType::Incomplete;
   } else if (name == "Completed") {
     return Listtest::ListType::Completed;
   } else if (name == "Removed") {
@@ -59,8 +59,8 @@ Listtest::~Listtest() {
 vector<Task *> Listtest::getTasks(Listtest::ListType type) {
   vector<Task *> tasks;
   switch (type) {
-    case ListType::Common:
-      tasks = tasksManager->getCommon();
+    case ListType::Incomplete:
+      tasks = tasksManager->getIncomplete();
       break;
     case ListType::Completed:
       tasks = tasksManager->getCompleted();
@@ -156,7 +156,7 @@ void Listtest::addPressed() {
         editingTask->setPeriod(ui->period->text().toInt());
       }
       tasksManager->addTask(editingTask);
-      auto item = ui->lists->findItems("Common", Qt::MatchExactly)[0];
+      auto item = ui->lists->findItems("Incomplete", Qt::MatchExactly)[0];
       if (ui->lists->currentItem() == item) {
         listSelected(item);
       } else {
