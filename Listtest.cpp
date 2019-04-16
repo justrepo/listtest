@@ -47,9 +47,8 @@ Listtest::Listtest(QWidget *parent) : QMainWindow(parent), ui(new Ui::listtest) 
   connect(ui->remove, &QPushButton::clicked, this, &Listtest::removePressed);
   connect(ui->complete, &QPushButton::clicked, this, &Listtest::completePressed);
   ui->lists->setCurrentRow(0);
-  ui->type->setCurrentIndex(0);
+  typeChanged(0);
   ui->elements->setCurrentRow(0);
-  switchToShowView();
 }
 
 Listtest::~Listtest() {
@@ -76,6 +75,8 @@ vector<Task *> Listtest::getTasks(Listtest::ListType type) {
 
 void Listtest::updateElements(const vector<Task *> &tasks) {
   displayedElements = tasks;
+  ui->remove->setEnabled(false);
+  ui->complete->setEnabled(false);
   ui->elements->clear();
   for (const auto &task: tasks) {
     auto item = new QListWidgetItem(QString::fromStdString(task->getName()));
@@ -103,8 +104,6 @@ void Listtest::switchToShowView() {
   ui->start->setReadOnly(true);
   ui->add->setText("Add");
   ui->edit->setText("Edit");
-  ui->remove->setEnabled(true);
-  ui->complete->setEnabled(true);
 }
 
 void Listtest::switchToEditView() {
@@ -245,7 +244,11 @@ void Listtest::elementSelected(QListWidgetItem *item) {
       ui->type->setCurrentIndex(0);
       ui->name->clear();
       ui->comment->clear();
+      ui->remove->setEnabled(false);
+      ui->complete->setEnabled(false);
     } else {
+      ui->remove->setEnabled(true);
+      ui->complete->setEnabled(true);
       auto selected = displayedElements[ui->elements->currentRow()];
       auto type = selected->getType();
       if (type == Task::TaskType::None) {
@@ -272,45 +275,44 @@ void Listtest::elementSelected(QListWidgetItem *item) {
 }
 
 void Listtest::typeChanged(int index) {
-  if (taskViewMode == TaskViewType::Show) {
-    if (index == 1 || index == 0) {
-      ui->activation->hide();
-      ui->activationLabel->hide();
-      ui->start->hide();
-      ui->startLabel->hide();
-      ui->deadLine->hide();
-      ui->deadlineLabel->hide();
-      ui->period->hide();
-      ui->periodLabel->hide();
-    } else if (index == 2) {
-      ui->activation->hide();
-      ui->activationLabel->hide();
-      ui->start->show();
-      ui->startLabel->show();
-      ui->deadLine->show();
-      ui->deadlineLabel->show();
-      ui->period->hide();
-      ui->periodLabel->hide();
-    } else if (index == 3) {
-      ui->activation->show();
-      ui->activationLabel->show();
-      ui->start->hide();
-      ui->startLabel->hide();
-      ui->deadLine->hide();
-      ui->deadlineLabel->hide();
-      ui->period->hide();
-      ui->periodLabel->hide();
-    } else if (index == 4) {
-      ui->activation->hide();
-      ui->activationLabel->hide();
-      ui->start->show();
-      ui->startLabel->show();
-      ui->deadLine->hide();
-      ui->deadlineLabel->hide();
-      ui->period->show();
-      ui->periodLabel->show();
-    }
-  } else {
+  if (index == 1 || index == 0) {
+    ui->activation->hide();
+    ui->activationLabel->hide();
+    ui->start->hide();
+    ui->startLabel->hide();
+    ui->deadLine->hide();
+    ui->deadlineLabel->hide();
+    ui->period->hide();
+    ui->periodLabel->hide();
+  } else if (index == 2) {
+    ui->activation->hide();
+    ui->activationLabel->hide();
+    ui->start->show();
+    ui->startLabel->show();
+    ui->deadLine->show();
+    ui->deadlineLabel->show();
+    ui->period->hide();
+    ui->periodLabel->hide();
+  } else if (index == 3) {
+    ui->activation->show();
+    ui->activationLabel->show();
+    ui->start->hide();
+    ui->startLabel->hide();
+    ui->deadLine->hide();
+    ui->deadlineLabel->hide();
+    ui->period->hide();
+    ui->periodLabel->hide();
+  } else if (index == 4) {
+    ui->activation->hide();
+    ui->activationLabel->hide();
+    ui->start->show();
+    ui->startLabel->show();
+    ui->deadLine->hide();
+    ui->deadlineLabel->hide();
+    ui->period->show();
+    ui->periodLabel->show();
+  }
+  if (taskViewMode != TaskViewType::Show) {
     if (index == 0) {
       ui->type->setCurrentIndex(1);
     }

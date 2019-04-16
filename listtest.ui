@@ -74,12 +74,12 @@
             </item>
             <item>
              <property name="text">
-                 <string>Continuous</string>
+              <string>Continuous</string>
              </property>
             </item>
             <item>
              <property name="text">
-                 <string>Date Specified</string>
+              <string>Date Specified</string>
              </property>
             </item>
             <item>
@@ -97,7 +97,11 @@
            </widget>
           </item>
           <item row="1" column="1">
-           <widget class="QLineEdit" name="name"/>
+           <widget class="QLineEdit" name="name">
+            <property name="readOnly">
+             <bool>true</bool>
+            </property>
+           </widget>
           </item>
           <item row="2" column="0">
            <widget class="QLabel" name="label_3">
@@ -107,7 +111,11 @@
            </widget>
           </item>
           <item row="2" column="1">
-           <widget class="QLineEdit" name="comment"/>
+           <widget class="QLineEdit" name="comment">
+            <property name="readOnly">
+             <bool>true</bool>
+            </property>
+           </widget>
           </item>
           <item row="3" column="0">
            <widget class="QLabel" name="activationLabel">
@@ -118,6 +126,9 @@
           </item>
           <item row="3" column="1">
            <widget class="QDateTimeEdit" name="activation">
+            <property name="readOnly">
+             <bool>true</bool>
+            </property>
             <property name="calendarPopup">
              <bool>true</bool>
             </property>
@@ -132,6 +143,9 @@
           </item>
           <item row="4" column="1">
            <widget class="QDateEdit" name="start">
+            <property name="readOnly">
+             <bool>true</bool>
+            </property>
             <property name="calendarPopup">
              <bool>true</bool>
             </property>
@@ -146,6 +160,9 @@
           </item>
           <item row="5" column="1">
            <widget class="QDateEdit" name="deadLine">
+            <property name="readOnly">
+             <bool>true</bool>
+            </property>
             <property name="calendarPopup">
              <bool>true</bool>
             </property>
@@ -159,7 +176,11 @@
            </widget>
           </item>
           <item row="6" column="1">
-           <widget class="QSpinBox" name="period"/>
+           <widget class="QSpinBox" name="period">
+            <property name="readOnly">
+             <bool>true</bool>
+            </property>
+           </widget>
           </item>
          </layout>
         </widget>
@@ -188,13 +209,28 @@
           <layout class="QHBoxLayout" name="horizontalLayout_2">
            <item>
             <widget class="QPushButton" name="complete">
+             <property name="enabled">
+              <bool>false</bool>
+             </property>
              <property name="text">
               <string>Complete</string>
+             </property>
+             <property name="autoDefault">
+              <bool>false</bool>
+             </property>
+             <property name="default">
+              <bool>false</bool>
+             </property>
+             <property name="flat">
+              <bool>false</bool>
              </property>
             </widget>
            </item>
            <item>
             <widget class="QPushButton" name="remove">
+             <property name="enabled">
+              <bool>false</bool>
+             </property>
              <property name="text">
               <string>Remove</string>
              </property>
@@ -227,7 +263,7 @@
         <widget class="QListWidget" name="lists">
          <item>
           <property name="text">
-              <string>Incomplete</string>
+           <string>Incomplete</string>
           </property>
          </item>
          <item>

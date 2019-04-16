@@ -32,9 +32,9 @@ TasksManager::TasksManager(ListsManager &manager) {
       [](pair<Task *, ListType> first, pair<Task *, ListType> second) {
         return first.first->operator>(*(second.first));
       });
-  lists[0] = &manager.addList("removed");
-  lists[1] = &manager.addList("completed");
-  lists[2] = &manager.addList("incomplete");
+  lists[0] = manager.addList("removed");
+  lists[1] = manager.addList("completed");
+  lists[2] = manager.addList("incomplete");
   for (size_t i = 0; i < lists.size(); i++) {
     auto list = lists[i]->getValues();
     for (const auto &str:list) {

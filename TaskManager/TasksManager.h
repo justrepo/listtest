@@ -14,7 +14,7 @@ class TasksManager {
   enum ListType : unsigned {
     Removed = 0, Completed, Incomplete, Size
   };
-  array<List *, ListType::Size> lists;
+  array<shared_ptr<List>, ListType::Size> lists;
   set<pair<Task *, ListType>, function<bool(pair<Task *, ListType>, pair<Task *, ListType>)>> tasks;
   vector<Task *> typedTasks[ListType::Size];
 

@@ -5,29 +5,32 @@
 #define LISTTEST_LISTSMANAGER_H
 
 #include "List.h"
+
 class MEGADirectory;
+
 class ListsManager {
-  map<string, List *> lists; // TODO: replace with smart pointers
-  bool saving = false, autosave = true, forceOpen = false;
+  using listType =map<string, shared_ptr<List>>;
+  listType lists; // TODO: replace with smart pointers
+  bool saving = false, autoSave = true, forceOpen = false;
   filesystem::path localDir;
 
-  void saveList(map<string, List*>::iterator it);
+  void saveList(listType::iterator it);
 
-  void closeList(map<string, List*>::iterator it, bool save, bool removeFromList = true);
+  void closeList(listType::iterator it, bool save, bool removeFromList = true);
 
-  List &addList(const string &name, const string &password, bool forceOpen, bool decrypt);
+  shared_ptr<List> addList(const string &name, const string &password, bool newForceOpen, bool decrypt);
 
 public:
 
   ~ListsManager();
 
-  void forceOpenLists(bool forceOpen = true);
+  void forceOpenLists(bool newForceOpen = true);
 
-  List &addEncryptedList(const string &name, const string &password, bool forceOpen = false);
+  shared_ptr<List> addEncryptedList(const string &name, const string &password, bool newForceOpen = false);
 
-  List &addList(const string &name, bool forceOpen = false);
+  shared_ptr<List> addList(const string &name, bool newForceOpen = false);
 
-  void autosaving(bool autosave = true);
+  void autoSaving(bool newAutoSave = true);
 
   void closeList(const string &name);
 
@@ -47,7 +50,7 @@ public:
 
   void resetRemoteDir();
 
-  List &getList(const string &name);
+  shared_ptr<List> getList(const string &name);
 
   List &operator[](const string &name);
 

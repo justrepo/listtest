@@ -43,7 +43,7 @@ public:
   };
 
 private:
-  List *myList = nullptr;
+  shared_ptr<List> myList;
   string lastStr;
   using timePoint=chrono::time_point<chrono::system_clock>;
   timePoint creationTime, startTime;
@@ -80,7 +80,7 @@ public:
 
   explicit operator string() const;
 
-  void setList(List *list);
+  void setList(shared_ptr<List> list);
 
   void removeFromList();
 

@@ -172,7 +172,7 @@ Task::operator string() const {
   return toString();
 }
 
-void Task::setList(List *list) {
+void Task::setList(shared_ptr<List> list) {
   if (list != nullptr) {
     myList = list;
     myList->add(toString());
