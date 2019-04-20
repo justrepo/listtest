@@ -27,19 +27,28 @@ class List {
   ECIES<ECP>::Encryptor twoEncryptor;
   GCM<AES>::Encryption oneEncryption;
 
-  string key, key1, key2;
+  ECIES<ECP>::Decryptor twoDecryptor;
+  GCM<AES>::Decryption oneDecryption;
 
-  bool encrypted = false, two = false, writeOnly = false;
+  string onePasswordKey, writeOnlyKey, readWriteKey;
+
+  bool encrypted = false, twoPasswords = false, writeOnly = false;
 
   set<string> values;
 public:
-  string setPassword(const string &newPublicPassword, const string &newPrivatePassword);
+  string setPassword(const string &newWriteOnlyPassword, const string &newReadWritePassword);
 
   string setPassword(const string &newPassword);
 
   void removePassword();
 
-  void decryptFromStream(istream &file, const string &password, const string &keyString);
+  enum class CheckStatus {
+    Wrong, OnePassword, WriteOnlyPassword, ReadWritePassword
+  };
+
+  CheckStatus checkKey(const string &password, const string &keyString) const;
+
+  CheckStatus openKey(const string &password, const string &keyString);
 
   void saveToStream(ostream &file);
 
@@ -53,7 +62,6 @@ public:
 
   set<string> getValues() const;
 
-  void clear();
 };
 
 #endif //LISTTEST_LIST_H

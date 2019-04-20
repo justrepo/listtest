@@ -30,13 +30,13 @@ shared_ptr<List> ListsManager::addList(const string &name, const string &passwor
               if (decrypt) {
                 throw logic_error("Trying to decrypt unencrypted list");
               }
-              list->loadFromStream(listFile);
             } else {
               if (!decrypt || password.empty()) {
                 throw logic_error("Trying to read encrypted list");
               }
-              list->decryptFromStream(listFile, password, keyStr);
+              list->openKey(password, keyStr);
             }
+            list->loadFromStream(listFile);
           }
           listFile.close();
           ofstream newLockFile(lockFileName);

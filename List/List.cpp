@@ -11,7 +11,10 @@
 
 #include "List.h"
 
-static AutoSeededRandomPool randomPool;
+AutoSeededRandomPool &getRandomPool() {
+  static AutoSeededRandomPool randomPool;
+  return randomPool;
+}
 
 string toBase64(const string &text) {
   string result;
@@ -67,18 +70,18 @@ string decryptAES_GCM(GCM<AES>::Decryption oneDecryption, const string &text) {
 
 string encryptECIES(const ECIES<ECP>::Encryptor &twoEncryptor, const string &text) {
   string result;
-  StringSource(text, true, new PK_EncryptorFilter(randomPool, twoEncryptor, new StringSink(result)));
+  StringSource(text, true, new PK_EncryptorFilter(getRandomPool(), twoEncryptor, new StringSink(result)));
   return toBase64(result);
 }
 
 string decryptECIES(const ECIES<ECP>::Decryptor &twoDecryptor, const string &text) {
   string result;
-  StringSource(fromBase64(text), true, new PK_DecryptorFilter(randomPool, twoDecryptor, new StringSink(result)));
+  StringSource(fromBase64(text), true, new PK_DecryptorFilter(getRandomPool(), twoDecryptor, new StringSink(result)));
   return result;
 }
 
 void generateECIESKey(ECIES<ECP>::Encryptor &twoEncryptor, ECIES<ECP>::Decryptor &twoDecryptor) {
-  twoDecryptor.AccessKey().GenerateRandom(randomPool,
+  twoDecryptor.AccessKey().GenerateRandom(getRandomPool(),
                                           MakeParameters(CryptoPP::Name::GroupOID(), CryptoPP::ASN1::secp256r1()));
   twoEncryptor.AccessMaterial().AssignFrom(twoDecryptor.GetMaterial());
 }
@@ -86,11 +89,11 @@ void generateECIESKey(ECIES<ECP>::Encryptor &twoEncryptor, ECIES<ECP>::Decryptor
 pair<string, string> generateAESKeyAndIV() {
   string key;
   key.resize(AES::MAX_KEYLENGTH);
-  randomPool.GenerateBlock((Byte *) key.data(), key.size());
+  getRandomPool().GenerateBlock((Byte *) key.data(), key.size());
 
   string IV;
   IV.resize(AES::BLOCKSIZE);
-  randomPool.GenerateBlock((Byte *) IV.data(), IV.size());
+  getRandomPool().GenerateBlock((Byte *) IV.data(), IV.size());
   return {key, IV};
 }
 
@@ -113,8 +116,8 @@ string generateRandomString(int maxSize) {
       "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
       "abcdefghijklmnopqrstuvwxyz"
       "~`!@#$%^&*()_+|\\{}[]:\";'<>?,./";
-  randomPool.Shuffle(possible.begin(), possible.end());
-  int size = randomPool.GenerateByte() % maxSize;
+  getRandomPool().Shuffle(possible.begin(), possible.end());
+  int size = getRandomPool().GenerateByte() % maxSize;
   string ans(possible.begin(), possible.begin() + size);
   return ans;
 }
@@ -167,23 +170,22 @@ TEST_CASE("ECIES encryption test", "[encryption]") {
 
 #endif
 
-string List::setPassword(const string &newPublicPassword, const string &newPrivatePassword) {
+string List::setPassword(const string &newWriteOnlyPassword, const string &newReadWritePassword) {
   try {
-    if (!encrypted || !two) {
-      ECIES<ECP>::Decryptor twoDecryptor;
+    if (!encrypted || !twoPasswords) {
       generateECIESKey(twoEncryptor, twoDecryptor);
 
-      StringSink sink(key1);
+      StringSink sink(writeOnlyKey);
       twoEncryptor.GetKey().Save(sink);
 
-      StringSink sink1(key2);
+      StringSink sink1(readWriteKey);
       twoDecryptor.GetKey().Save(sink1);
-      two = encrypted = true;
+
+      twoPasswords = encrypted = true;
     }
-    string res =
-        encryptAES_ECB(hashSHA256(newPublicPassword), key1) + '\n' +
-        encryptAES_ECB(hashSHA256(newPrivatePassword), key2);
-    return res;
+    string result = encryptAES_ECB(hashSHA256(newWriteOnlyPassword), writeOnlyKey) + '\n' +
+                    encryptAES_ECB(hashSHA256(newReadWritePassword), readWriteKey);
+    return result;
   } catch (CryptoPP::Exception &e) {
     throw runtime_error("Error in setPassword with two passwords: " + e.GetWhat());
   }
@@ -191,16 +193,15 @@ string List::setPassword(const string &newPublicPassword, const string &newPriva
 
 string List::setPassword(const string &newPassword) {
   try {
-    if (!encrypted || two) {
-      GCM<AES>::Decryption oneDecryption;
+    if (!encrypted || twoPasswords) {
       auto keyAndIV = generateAESKeyAndIV();
       setGCMKeyAndIV(keyAndIV, oneEncryption);
-      two = false;
+      twoPasswords = false;
       encrypted = true;
-      key = toBase64(keyAndIV.first) + ' ' + toBase64(keyAndIV.second);
+      onePasswordKey = toBase64(keyAndIV.first) + ' ' + toBase64(keyAndIV.second);
     }
-    string res = encryptAES_ECB(hashSHA256(newPassword), key);
-    return res;
+    string result = encryptAES_ECB(hashSHA256(newPassword), onePasswordKey);
+    return result;
   } catch (CryptoPP::Exception &e) {
     throw runtime_error("Error in setPassword with one password: " + e.GetWhat());
   }
@@ -210,80 +211,110 @@ void List::removePassword() {
   encrypted = false;
 }
 
-void List::decryptFromStream(istream &file, const string &password, const string &keyString) {
+List::CheckStatus List::checkKey(const string &password, const string &keyString) const {
   try {
-    if (!keyString.empty()) {
-      ECIES<ECP>::Decryptor twoDecryptor;
-      GCM<AES>::Decryption oneDecryption;
-      auto pass = hashSHA256(password);
-      auto it = keyString.find('\n');
-      if (it == string::npos) {
-        string newKey;
+    if (keyString.empty()) {
+      return CheckStatus::Wrong;
+    } else {
+      auto passwordHash = hashSHA256(password);
+      auto keysSeparator = keyString.find('\n');
+      if (keysSeparator == string::npos) {
+        string newOnePasswordKey;
         try {
-          newKey = decryptAES_ECB(pass, keyString);
+          newOnePasswordKey = decryptAES_ECB(passwordHash, keyString);
+        } catch (CryptoPP::Exception &e) {
+          return CheckStatus::Wrong;
+        }
+        if (newOnePasswordKey.find(' ') == string::npos) {
+          return CheckStatus::Wrong;
+        } else {
+          return CheckStatus::OnePassword;
+        }
+      } else {
+        try {
+          decryptAES_ECB(passwordHash, keyString.substr(0, keysSeparator));
+          return CheckStatus::WriteOnlyPassword;
+        } catch (CryptoPP::Exception &e) {
+          try {
+            decryptAES_ECB(passwordHash, keyString.substr(keysSeparator + 1));
+            return CheckStatus::ReadWritePassword;
+          } catch (CryptoPP::Exception &e1) {
+            return CheckStatus::Wrong;
+          }
+        }
+      }
+    }
+  } catch (CryptoPP::Exception &e) {
+    throw runtime_error("Error in checkKey: " + e.GetWhat());
+  }
+}
+
+List::CheckStatus List::openKey(const string &password, const string &keyString) {
+  try {
+    auto status = CheckStatus::Wrong;
+    if (!keyString.empty()) {
+      auto passwordHash = hashSHA256(password);
+      auto keysSeparator = keyString.find('\n');
+      if (keysSeparator == string::npos) {
+        string newOnePasswordKey;
+        try {
+          newOnePasswordKey = decryptAES_ECB(passwordHash, keyString);
         } catch (CryptoPP::Exception &e) {
           throw logic_error("wrong password or error in the key file");
         }
-        auto space = newKey.find(' ');
-        if (space != string::npos) {
-          setGCMKeyAndIV({fromBase64(newKey.substr(0, space)), fromBase64(newKey.substr(space + 1))}, oneEncryption,
-                         oneDecryption);
-          key = newKey;
+        auto keyAndIVSeparator = newOnePasswordKey.find(' ');
+        if (keyAndIVSeparator != string::npos) {
+          setGCMKeyAndIV({fromBase64(newOnePasswordKey.substr(0, keyAndIVSeparator)),
+                          fromBase64(newOnePasswordKey.substr(keyAndIVSeparator + 1))}, oneEncryption, oneDecryption);
+          onePasswordKey = newOnePasswordKey;
+          status = CheckStatus::OnePassword;
         } else {
           throw logic_error("error in the key file");
         }
       } else {
         try {
-          string newKey = decryptAES_ECB(pass, keyString.substr(0, it));
-          StringSource source1(newKey, true);
+          string newWriteOnlyKey = decryptAES_ECB(passwordHash, keyString.substr(0, keysSeparator));
+
+          StringSource source1(newWriteOnlyKey, true);
           twoEncryptor.AccessKey().Load(source1);
-          key1.clear();
-          key2.clear();
-          StringSink sink(key1);
+
+          writeOnlyKey.clear();
+          readWriteKey.clear();
+
+          StringSink sink(writeOnlyKey);
           twoEncryptor.GetKey().Save(sink);
+
           writeOnly = true;
+          status = CheckStatus::WriteOnlyPassword;
         } catch (CryptoPP::Exception &e) {
           try {
-            string newKey = decryptAES_ECB(pass, keyString.substr(it + 1));
-            StringSource source1(newKey, true);
+            string newReadWriteKey = decryptAES_ECB(passwordHash, keyString.substr(keysSeparator + 1));
+
+            StringSource source1(newReadWriteKey, true);
             twoDecryptor.AccessKey().Load(source1);
             twoEncryptor.AccessMaterial().AssignFrom(twoDecryptor.GetMaterial());
-            key1.clear();
-            key2.clear();
-            StringSink sink(key1);
+
+            writeOnlyKey.clear();
+            readWriteKey.clear();
+
+            StringSink sink(writeOnlyKey);
             twoEncryptor.GetKey().Save(sink);
 
-            StringSink sink1(key2);
+            StringSink sink1(readWriteKey);
             twoDecryptor.GetKey().Save(sink1);
+
+            status = CheckStatus::ReadWritePassword;
           } catch (CryptoPP::Exception &e1) {
             throw logic_error("wrong password or error in the key file");
           }
         }
-        two = true;
+        twoPasswords = true;
       }
       encrypted = true;
-      try {
-        values.clear();
-        string line;
-        getline(file, line);
-        while (!(file.fail() || file.eof())) {
-          if (writeOnly) {
-            values.insert(line);
-          } else {
-            if (two) {
-              values.insert(decryptECIES(twoDecryptor, line));
-            } else {
-              values.insert(decryptAES_GCM(oneDecryption, line));
-            }
-          }
-          getline(file, line);
-        }
-      } catch (CryptoPP::Exception &e) {
-        throw logic_error("wrong password or error in the list or error in the key file");
-      }
     }
+    return status;
   } catch (CryptoPP::Exception &e) {
-    throw runtime_error("Error in decrypt: " + e.GetWhat());
+    throw runtime_error("Error in openKey: " + e.GetWhat());
   }
 }
 
@@ -291,7 +322,7 @@ void List::saveToStream(ostream &file) { // TODO: make documentation
   try {
     for (const auto &value:values) {
       if (encrypted && !writeOnly) {
-        if (two) {
+        if (twoPasswords) {
           file << encryptECIES(twoEncryptor, value) << endl;
         } else {
           file << encryptAES_GCM(oneEncryption, value) << endl;
@@ -306,11 +337,24 @@ void List::saveToStream(ostream &file) { // TODO: make documentation
 }
 
 void List::loadFromStream(istream &file) {
-  string line;
-  getline(file, line);
-  while (!(file.fail() || file.eof())) {
-    values.insert(line);
+  try {
+    values.clear();
+    string line;
     getline(file, line);
+    while (!(file.fail() || file.eof())) {
+      if (writeOnly || !encrypted) {
+        values.insert(line);
+      } else {
+        if (twoPasswords) {
+          values.insert(decryptECIES(twoDecryptor, line));
+        } else {
+          values.insert(decryptAES_GCM(oneDecryption, line));
+        }
+      }
+      getline(file, line);
+    }
+  } catch (CryptoPP::Exception &e) {
+    throw runtime_error("Error in load: " + e.GetWhat());
   }
 }
 
@@ -355,10 +399,6 @@ set<string> List::getValues() const {
   } else {
     return set<string>(values);
   }
-}
-
-void List::clear() {
-  values.clear();
 }
 
 #pragma clang diagnostic pop

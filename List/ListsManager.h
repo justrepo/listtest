@@ -9,7 +9,7 @@
 class MEGADirectory;
 
 class ListsManager {
-  using listType =map<string, shared_ptr<List>>;
+  using listType=map<string, shared_ptr<List>>;
   listType lists; // TODO: replace with smart pointers
   bool saving = false, autoSave = true, forceOpen = false;
   filesystem::path localDir;
